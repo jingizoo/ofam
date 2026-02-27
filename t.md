@@ -221,3 +221,81 @@ Upgrade **TARDIS infrastructure** to TU-supported standards by uplifting **Windo
 * Confirm **4-VM / AG** topology is the minimum agreed design
 * Confirm **InfoSec stance** on VPN→DB ports (if keeping 2-tier)
 * Confirm **deliverables**: iDynamics support matrix + test checklist + estimate “menu” (OS only / SQL only / both) and TU’s infra timeline inputs
+
+* ## Meeting outcome section (Dan / UK Architecture) — answers Suresh’s questions
+
+### What we decided (Phase 1 scope + approach)
+
+* **Phase 1 is a lift-and-shift upgrade only**: upgrade **Windows Server + SQL Server**, rebuild **replication + SQL Agent jobs**, and repoint **TARDIS thick client + batch** to the new SQL endpoint.
+* **No modernization in Phase 1** (no 3-tier, no volume reduction/aggregation, no replication redesign beyond “repoint/rebuild”).
+* **New infrastructure is required**: **PreProd + Prod**, with **High Availability (2-node Availability Group)** per environment, and app connections via **AG listener**.
+* **Replication must be repointed** to the new database platform (subscriber + any publisher-side changes if required).
+
+---
+
+### Upgrade options (menu for Tier CO / Steering)
+
+| Option                                         | What changes                                       | What stays                        | When/Why to choose                                        | Notes / dependencies                                                                    |
+| ---------------------------------------------- | -------------------------------------------------- | --------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **A. OS upgrade only**                         | New Windows Server build for target hosts          | SQL version unchanged (temporary) | Short-term risk reduction if SQL upgrade must be deferred | Feasibility depends on target OS + current SQL compatibility; still requires regression |
+| **B. SQL upgrade only**                        | Upgrade/migrate SQL to target version              | OS unchanged (temporary)          | Useful if OS uplift is blocked by VM migration timing     | Still requires replication/job rebuild + full validation                                |
+| **C. OS + SQL together (recommended)**         | Upgrade both OS and SQL on new platform            | None                              | Best path to reduce support risk and avoid repeat testing | Aligns with planned infra refresh; single regression cycle                              |
+| **D. 3-tier modernization (Phase 2 ROM only)** | Web/API middle tier, remove direct DB from clients | Major change                      | Longer-term strategy, not needed for July–Sep uplift      | Requires separate discovery, sizing, and design                                         |
+
+**Agreement:** Phase 1 focus is **Option C** unless PDLC / infra constraints force A or B.
+
+---
+
+### Tentative timeline (aligned to Dan discussion)
+
+* **Nutanix / VM migration target:** virtual servers moving off VMware to **Nutanix by August** (needs coordination on where TARDIS will land).
+* **Execution window for Phase 1 upgrade:** **July–September**, with a goal to be **complete by October** to avoid **end-of-year processing** impact.
+* Work must be routed through **PDLC** for resourcing and governance visibility.
+
+---
+
+### “Who does what” (RACI direction agreed)
+
+* **UK Platform + Network teams** will own infrastructure/network enablement work (with some capability potentially in GCC, but still under UK ownership/governance).
+* **DBA team** owns SQL install/config, migration/restore, jobs, replication rebuild/repoint.
+* **iDynamics** owns **application-level validation** and any required **TARDIS code/config changes** (not server provisioning/migration).
+* **Finance/FinSys** support scenario definition + validation/UAT sign-off.
+
+> **Key Suresh question:** Can TU IT GCC absorb the work?
+> **Answer:** Potentially, **if access is granted**, but UK PDLC governance expects UK Platform/Network/DBA ownership. If GCC executes, it must be explicitly approved in PDLC with clear access prerequisites and accountable UK owners.
+
+---
+
+### Minimum resource profile (Dan’s ROM to support costing)
+
+* **1 Platform Engineer**: provision **4 new VMs** (2× PreProd, 2× Prod), storage, network attachment
+* **1 Network Engineer**: enable new servers on the network
+* **1 DevOps Engineer**: deploy OS + SQL and configure **2-node Availability Group**
+* **1 Developer**: deploy TARDIS solution/config to servers
+* **1 Developer + 1 Tester**: manual validation/regression
+
+**ROM durations:** Platform/Network ~2 weeks; DevOps ~2 weeks; Dev+Tester ~6 weeks.
+**ROM people cost:** ~**$150k** (indicative).
+
+---
+
+### Governance / PDLC outcome (how we proceed)
+
+* Work must be **intaked into PDLC** via a **Confluence JPD** page/template.
+* **PAC Committee** review is required for visibility and to avoid conflicts with other programs.
+* PDLC output: prioritized timeline + resource commitments (vs ad-hoc staffing).
+
+---
+
+### Action items (to unblock cost + schedule this week)
+
+1. **Prepare 1-page summary for Suresh (Tier CO)** with the **three upgrade options (A/B/C)** and tentative **July–Sep** plan (target complete by Oct).
+2. **Send TARDIS architecture diagrams** to the lead analyzing **BI/PeopleSoft coupling** and confirm whether invoicing/BI flows are impacted.
+3. **Populate PDLC intake (Confluence JPD)** with scope, topology (4 VMs, 2-node AG), RACI, timeline, risks; present to **PAC** for resourcing.
+4. Track PMO/PDLC engagement and **notify project lead** when PMO initiates next gate steps.
+5. **Confirm with Nutanix team** where TARDIS lands and whether Aug migration supports provisioning/cutover sequencing.
+6. Build a **target delivery plan** for **July–Sep execution** and request resource commitments via PDLC.
+7. Complete **BI platform + TARDIS coupling assessment** and required actions by **July/Aug**.
+
+If you want, paste your PDLC Confluence template headings and I’ll format this section to match it exactly.
+
